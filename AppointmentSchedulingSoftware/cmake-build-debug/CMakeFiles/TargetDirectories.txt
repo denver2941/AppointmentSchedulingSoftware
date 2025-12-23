@@ -1,0 +1,5 @@
+/home/vversaw/CLionProjects/AppointmentSchedulingSoftware/cmake-build-debug/CMakeFiles/AppointmentSchedulingSoftware.dir
+/home/vversaw/CLionProjects/AppointmentSchedulingSoftware/cmake-build-debug/CMakeFiles/edit_cache.dir
+/home/vversaw/CLionProjects/AppointmentSchedulingSoftware/cmake-build-debug/CMakeFiles/rebuild_cache.dir
+/home/vversaw/CLionProjects/AppointmentSchedulingSoftware/cmake-build-debug/CMakeFiles/AppointmentSchedulingSoftware_autogen_timestamp_deps.dir
+/home/vversaw/CLionProjects/AppointmentSchedulingSoftware/cmake-build-debug/CMakeFiles/AppointmentSchedulingSoftware_autogen.dir
