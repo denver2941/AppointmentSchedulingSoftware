@@ -9,84 +9,184 @@
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QSqlError>
+#include "MainAppWindow.h"
+#include <QScreen>
+#include <QGuiApplication>
+
+MainAppWindow::MainAppWindow(QWidget *parent) : QMainWindow(parent) {
+    setWindowTitle("Appointment Manager - Dashboard");
+    setFixedSize(900, 600);
+
+    setupUI();
+}
+
+    void MainAppWindow::setupUI() {
+        // Apply dark mode stylesheet
+        setStyleSheet(R"(
+            QMainWindow {
+                background-color: #1e1e1e;
+            }
+            QWidget {
+                background-color: #1e1e1e;
+                color: #ffffff;
+            }
+            QLineEdit {
+                background-color: #2d2d2d;
+                border: 1px solid #3d3d3d;
+                border-radius: 5px;
+                padding: 8px;
+                color: #ffffff;
+            }
+            QPushButton {
+                background-color: #0d7377;
+                color: white;
+                border: none;
+                border-radius: 5px;
+                padding: 8px 15px;
+                font-size: 14px;
+            }
+            QPushButton:hover {
+                background-color: #14a085;
+            }
+            QLabel {
+                color: #ffffff;
+            }
+        )");
+
+        centralWidget = new QWidget(this);
+        setCentralWidget(centralWidget);
+
+        // === SIDE DRAWER ===
+        sideDrawer = new QWidget(centralWidget);
+        sideDrawer->setGeometry(0, 0, 150, 600);
+        sideDrawer->setStyleSheet("background-color: #252525; border-right: 1px solid #3d3d3d;");
+
+        logoutBtn = new QPushButton("Logout", sideDrawer);
+        logoutBtn->setGeometry(10, 540, 130, 40);
+        logoutBtn->setStyleSheet("background-color: #c23b22; color: white;");
+
+        // === SEARCH BAR ===
+        QLabel *searchLabel = new QLabel("Search:", centralWidget);
+        searchLabel->setGeometry(170, 20, 60, 30);
+
+        searchBar = new QLineEdit(centralWidget);
+        searchBar->setGeometry(230, 20, 450, 35);
+        searchBar->setPlaceholderText("Search appointments...");
+
+        filterBtn = new QPushButton("Filter", centralWidget);
+        filterBtn->setGeometry(700, 20, 100, 35);
+        filterBtn->setIcon(QIcon(":/icone-de-filtre-bleu.png"));
+        filterBtn->setIconSize(QSize(16, 16));
+
+        // === INFORMATION AREA ===
+        infoArea = new QWidget(centralWidget);
+        infoArea->setGeometry(170, 80, 710, 500);
+        infoArea->setStyleSheet(R"(
+            background-color: #2d2d2d;
+            border: 1px solid #3d3d3d;
+            border-radius: 8px;
+        )");
+
+        infoLabel = new QLabel("Information", infoArea);
+        infoLabel->setGeometry(20, 20, 670, 40);
+        infoLabel->setStyleSheet("font-size: 20px; font-weight: bold;");
+
+        contentLabel = new QLabel("No appointments scheduled.", infoArea);
+        contentLabel->setGeometry(20, 80, 670, 30);
+        contentLabel->setStyleSheet("color: #aaaaaa;");
+
+        // Connect signals
+        connect(logoutBtn, &QPushButton::clicked, this, &MainAppWindow::close);
+    }
 
 int main(int argc, char *argv[]) {
-    // Window Setup
     QApplication app(argc, argv);
 
-    // Window declaration
-    QMainWindow window;
-    window.setWindowTitle("Appointment Manager");
-    window.setFixedSize(420, 250);
+    const bool DEBUG_SKIP_LOGIN = false;
 
-    // Central Widget
-    QWidget *centralWidget = new QWidget(&window);
-    window.setCentralWidget(centralWidget);
+    if (DEBUG_SKIP_LOGIN) { // For main app window maintenance
+        MainAppWindow *mainWindow = new MainAppWindow();
+        mainWindow->show();
+    }
 
-    // Create a label (text display)
+    // Login Window declaration, I would make this into a different class, but I have no idea how to right now.
+    QMainWindow *loginWindow = new QMainWindow();
+    loginWindow->setWindowTitle("Appointment Manager");
+    loginWindow->setFixedSize(420, 250);
+
+    // Center window on screen
+    QScreen *screen = QGuiApplication::primaryScreen();
+    QRect screenGeometry = screen->geometry();
+    int x = (screenGeometry.width() - loginWindow->width()) / 2;
+    int y = (screenGeometry.height() - loginWindow->height()) / 2;
+    loginWindow->move(x, y);
+
+    QWidget *centralWidget = new QWidget(loginWindow);
+    loginWindow->setCentralWidget(centralWidget);
+
     QLabel *label = new QLabel("Welcome to Appointment Manager", centralWidget);
-    label->setGeometry(20, 00, 600, 50);
+    label->setGeometry(20, 0, 600, 50);
     label->setStyleSheet("font-size: 24px; color: white;");
 
-    // Username label
     QLabel *emailLabel = new QLabel("Email:", centralWidget);
     emailLabel->setGeometry(50, 80, 100, 30);
 
-    // Username input field
     QLineEdit *emailInput = new QLineEdit(centralWidget);
     emailInput->setGeometry(150, 80, 200, 30);
 
-    // Password label
     QLabel *passwordLabel = new QLabel("Password:", centralWidget);
     passwordLabel->setGeometry(50, 120, 100, 30);
 
-    // Password input field
     QLineEdit *passwordInput = new QLineEdit(centralWidget);
     passwordInput->setGeometry(150, 120, 200, 30);
-    passwordInput->setEchoMode(QLineEdit::Password);  // Hides password with dots
+    passwordInput->setEchoMode(QLineEdit::Password);
 
-    // Login button
     QPushButton *loginButton = new QPushButton("Login", centralWidget);
     loginButton->setGeometry(150, 170, 200, 40);
     loginButton->setStyleSheet("background-color: green; color: white; font-size: 16px;");
 
-    // SQL stuffies
 
-    // Connect login to database check
-    QObject::connect(loginButton, &QPushButton::clicked, [&]() {
-        QString email = emailInput->text();
-        QString password = passwordInput->text();
-
-    // Setup database connection
-    QSqlDatabase db = QSqlDatabase::addDatabase("insert_driver_here");
-    db.setHostName("insert_hostname_here");
-    db.setDatabaseName("insert_databasename_here");
-    db.setUserName("insert_username_here");
-    db.setPassword("insert_password_here");
+    // Setup database connection (move this outside the lambda)
+    QSqlDatabase db = QSqlDatabase::addDatabase("QMYSQL");
+    db.setHostName("localhost");
+    db.setDatabaseName("AppointmentDB");
+    db.setUserName("root");
+    db.setPassword("D0nsley!Secure");
 
     if (!db.open()) {
-        QMessageBox::critical(&window, "Database Error",
+        QMessageBox::critical(loginWindow, "Database Error",
             "Failed to connect to database: " + db.lastError().text());
         return 1;
     }
 
-    QSqlQuery query;
-    query.prepare("SELECT * FROM doctor WHERE email = :email AND password = :password");
-    query.bindValue(":email", email);
-    query.bindValue(":password", password);
+    // Connect login button
+    QObject::connect(loginButton, &QPushButton::clicked, [=]() {
+        QString email = emailInput->text();
+        QString password = passwordInput->text();
 
-    if (query.exec() && query.next()) {
-        QMessageBox::information(&window, "Success",
-            "Email and password are correct!");
-    } else {
-        QMessageBox::warning(&window, "Login Failed",
-            "Invalid email or password!");
-    }
+        QSqlQuery query;
+        query.prepare("SELECT * FROM doctor WHERE email = :email AND password = :password");
+        query.bindValue(":email", email);
+        query.bindValue(":password", password);
+
+        if (query.exec() && query.next()) {
+            // Create and show the main application window
+            MainAppWindow *mainWindow = new MainAppWindow();
+            mainWindow->show();
+            mainWindow->move(500, 300);
+            loginWindow->close();
+            QMessageBox::information(mainWindow, "Login Successful", "You are now signed in!");
+            loginWindow->close();
+        } else {
+            QMessageBox::warning(loginWindow, "Login Failed",
+                "Invalid email or password!");
+        }
+    });
+
+    loginWindow->show();
+
+    int result = app.exec();
 
     db.close();
-});
-
-    window.show();
-
-    return app.exec();
-}
+    return result;
+} // Required for Q_OBJECT macro}
