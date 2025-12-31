@@ -12,6 +12,9 @@
 #include "MainAppWindow.h"
 #include <QScreen>
 #include <QGuiApplication>
+#include <QHBoxLayout>
+#include <QMenu>
+#include <QAction>
 
 MainAppWindow::MainAppWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("Appointment Manager - Dashboard");
@@ -45,9 +48,6 @@ MainAppWindow::MainAppWindow(QWidget *parent) : QMainWindow(parent) {
                 padding: 8px 15px;
                 font-size: 14px;
             }
-            QPushButton:hover {
-                background-color: #14a085;
-            }
             QLabel {
                 color: #ffffff;
             }
@@ -63,20 +63,111 @@ MainAppWindow::MainAppWindow(QWidget *parent) : QMainWindow(parent) {
 
         logoutBtn = new QPushButton("Logout", sideDrawer);
         logoutBtn->setGeometry(10, 540, 130, 40);
-        logoutBtn->setStyleSheet("background-color: #c23b22; color: white;");
+        logoutBtn->setStyleSheet("background-color: #c23b22; "
+                                    "color: white; "
+                                    "font-family: Roboto;");
 
         // === SEARCH BAR ===
         QLabel *searchLabel = new QLabel("Search:", centralWidget);
         searchLabel->setGeometry(170, 20, 60, 30);
 
         searchBar = new QLineEdit(centralWidget);
-        searchBar->setGeometry(230, 20, 450, 35);
+        searchBar->setGeometry(230, 20, 560, 35);
         searchBar->setPlaceholderText("Search appointments...");
 
-        filterBtn = new QPushButton("Filter", centralWidget);
-        filterBtn->setGeometry(700, 20, 100, 35);
-        filterBtn->setIcon(QIcon(":/icone-de-filtre-bleu.png"));
-        filterBtn->setIconSize(QSize(16, 16));
+        filterBtn = new QPushButton("", centralWidget);
+        filterBtn->setGeometry(805, 20, 35, 35);
+        filterBtn->setIcon(QIcon("/home/vversaw/CLionProjects/AppointmentSchedulingSoftware/filtericon.png"));
+        filterBtn->setIconSize(QSize(21, 21));
+        filterBtn->setStyleSheet("QPushButton {"
+                                "background-color: #FFFFFF;"
+                                "padding: 5px;"
+                                "}"
+                                "QPushButton:hover {"
+                                "background-color: #D9D9D9;"
+                                "}"
+                                );
+
+        // Create filter menu
+        QMenu *filterMenu = new QMenu(this);
+
+        // Add filter options
+        QAction *allAppointments = filterMenu->addAction("All Appointments");
+        QAction *todayOnly = filterMenu->addAction("Today");
+        QAction *thisWeek = filterMenu->addAction("This Week");
+        QAction *thisMonth = filterMenu->addAction("This Month");
+        filterMenu->addSeparator();
+        QAction *upcoming = filterMenu->addAction("Upcoming");
+        QAction *past = filterMenu->addAction("Past");
+        filterMenu->addSeparator();
+        QAction *confirmed = filterMenu->addAction("Confirmed");
+        QAction *pending = filterMenu->addAction("Pending");
+        QAction *cancelled = filterMenu->addAction("Cancelled");
+
+
+        // Connect filter button to show menu
+        connect(filterBtn, &QPushButton::clicked, [this, filterMenu]() { // Learn how lambda functions work god damnit you!
+            QPoint globalPos = filterBtn->mapToGlobal(QPoint(0, filterBtn->height()));
+            filterMenu->exec(globalPos);
+        });
+
+        // Connect filter actions
+        connect(allAppointments, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing all appointments");
+
+        });
+
+        connect(todayOnly, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing today's appointments");
+            // Add your filtering logic here
+        });
+
+        connect(thisWeek, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing this week's appointments");
+            // Add your filtering logic here
+        });
+
+        connect(thisMonth, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing this month's appointments");
+            // Add your filtering logic here
+        });
+
+        connect(upcoming, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing upcoming appointments");
+            // Add your filtering logic here
+        });
+
+        connect(past, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing past appointments");
+            // Add your filtering logic here
+        });
+
+        connect(confirmed, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing confirmed appointments");
+            // Add your filtering logic here
+        });
+
+        connect(pending, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing pending appointments");
+            // Add your filtering logic here
+        });
+
+        connect(cancelled, &QAction::triggered, [this]() {
+            contentLabel->setText("Showing cancelled appointments");
+            // Add your filtering logic here
+        });
+
+        addBtn = new QPushButton("", this);
+        addBtn->setGeometry(845, 20, 35, 35);
+        addBtn->setIcon(QIcon("/home/vversaw/CLionProjects/AppointmentSchedulingSoftware/Plussymbolpng.png"));
+        filterBtn->setIconSize(QSize(21, 21));
+        addBtn->setStyleSheet("QPushButton {"
+                              "background-color: #00B000; "
+                              "padding: 5px;"
+                              "}"
+                              "QPushButton:hover {"
+                              "background-color: #009C00; "
+                              "}");
 
         // === INFORMATION AREA ===
         infoArea = new QWidget(centralWidget);
@@ -87,7 +178,7 @@ MainAppWindow::MainAppWindow(QWidget *parent) : QMainWindow(parent) {
             border-radius: 8px;
         )");
 
-        infoLabel = new QLabel("Information", infoArea);
+        infoLabel = new QLabel("Scheduled Appointments", infoArea);
         infoLabel->setGeometry(20, 20, 670, 40);
         infoLabel->setStyleSheet("font-size: 20px; font-weight: bold;");
 
@@ -102,7 +193,7 @@ MainAppWindow::MainAppWindow(QWidget *parent) : QMainWindow(parent) {
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
-    const bool DEBUG_SKIP_LOGIN = false;
+    const bool DEBUG_SKIP_LOGIN = true;
 
     if (DEBUG_SKIP_LOGIN) { // For main app window maintenance
         MainAppWindow *mainWindow = new MainAppWindow();
